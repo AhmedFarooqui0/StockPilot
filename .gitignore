@@ -1,0 +1,13 @@
+bin/
+obj/
+App_Data/
+.vs/
+*.user
+*.db
+*.db-shm
+*.db-wal
+publish/
+appsettings.Development.json
+appsettings.Production.json
+.env
+*.pfx

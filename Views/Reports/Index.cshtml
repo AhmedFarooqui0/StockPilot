@@ -1,0 +1,146 @@
+@model List<Sale>
+@{
+    ViewData["Title"] = "Reports (GST & Profit)";
+    string from = ViewBag.From;
+    string to = ViewBag.To;
+    int billCount = ViewBag.BillCount;
+    decimal totalSales = ViewBag.TotalSales;
+    decimal taxableValue = ViewBag.TaxableValue;
+    decimal totalTax = ViewBag.TotalTax;
+    decimal totalCost = ViewBag.TotalCost;
+    decimal estProfit = ViewBag.EstProfit;
+    var ist = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
+}
+
+<div class="toolbar" style="display:flex; gap:10px; justify-content:space-between; flex-wrap:wrap; margin-bottom:16px;">
+    <form method="get" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <label style="display:flex; gap:6px; align-items:center; font-size:14px;">
+            <span>From</span>
+            <input type="date" name="from" value="@from" required />
+        </label>
+        <label style="display:flex; gap:6px; align-items:center; font-size:14px;">
+            <span>To</span>
+            <input type="date" name="to" value="@to" required />
+        </label>
+        <button class="btn primary" type="submit">Apply filter</button>
+    </form>
+    <a class="btn" asp-action="ExportCsv" asp-route-from="@from" asp-route-to="@to">Download CSV (Excel)</a>
+</div>
+
+<div class="form-grid" style="margin-bottom:16px;">
+    <div class="card"><div class="card-b">
+        <div class="muted">Total Sales (@billCount bills)</div>
+        <div style="font-size:22px; font-weight:700; margin-top:4px;">₹ @totalSales.ToString("N2")</div>
+        <div class="muted" style="font-size:12px;">Taxable: ₹@taxableValue.ToString("N2")</div>
+    </div></div>
+
+    <div class="card"><div class="card-b">
+        <div class="muted">Total GST Collected</div>
+        <div style="font-size:22px; font-weight:700; margin-top:4px; color:#18242E;">₹ @totalTax.ToString("N2")</div>
+        <div class="muted" style="font-size:12px;">CGST: ₹@((totalTax / 2).ToString("N2")) | SGST: ₹@((totalTax / 2).ToString("N2"))</div>
+    </div></div>
+
+    <div class="card"><div class="card-b">
+        <div class="muted">Est. Gross Profit (Excl. GST)</div>
+        <div style="font-size:22px; font-weight:700; margin-top:4px; color:@(estProfit >= 0 ? "#1E7A5C" : "#B3261E");">
+            ₹ @estProfit.ToString("N2")
+        </div>
+        <div class="muted" style="font-size:12px;">Item Cost: ₹@totalCost.ToString("N2")</div>
+    </div></div>
+</div>
+
+<div class="form-grid" style="margin-bottom:16px;">
+    <div class="card">
+        <div class="card-h"><h3>GST Summary by Tax Slab</h3></div>
+        <table class="tbl">
+            <thead>
+                <tr>
+                    <th>GST Rate</th>
+                    <th class="num">Taxable (₹)</th>
+                    <th class="num">CGST (₹)</th>
+                    <th class="num">SGST (₹)</th>
+                    <th class="num">Total GST (₹)</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (((IEnumerable<dynamic>)ViewBag.GstSlabs).Count() == 0)
+            {
+                <tr><td colspan="5" class="muted" style="text-align:center; padding:16px;">No sales in selected dates.</td></tr>
+            }
+            @foreach (var g in ViewBag.GstSlabs)
+            {
+                decimal half = Math.Round((decimal)g.Tax / 2m, 2);
+                <tr>
+                    <td><strong>@g.Rate%</strong></td>
+                    <td class="num">@(((decimal)g.Taxable).ToString("N2"))</td>
+                    <td class="num">@half.ToString("N2")</td>
+                    <td class="num">@(((decimal)g.Tax - half).ToString("N2"))</td>
+                    <td class="num"><strong>@(((decimal)g.Tax).ToString("N2"))</strong></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <div class="card-h"><h3>Collection by Payment Mode</h3></div>
+        <table class="tbl">
+            <thead>
+                <tr>
+                    <th>Mode</th>
+                    <th class="num">Bills</th>
+                    <th class="num">Amount (₹)</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (((IEnumerable<dynamic>)ViewBag.ByMode).Count() == 0)
+            {
+                <tr><td colspan="3" class="muted" style="text-align:center; padding:16px;">No bills in selected dates.</td></tr>
+            }
+            @foreach (var m in ViewBag.ByMode)
+            {
+                <tr>
+                    <td><strong>@m.Mode</strong></td>
+                    <td class="num">@m.Count</td>
+                    <td class="num">@(((decimal)m.Amount).ToString("N2"))</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-h"><h3>Bills in Period (Latest 100)</h3></div>
+    <table class="tbl">
+        <thead>
+            <tr>
+                <th>Invoice #</th>
+                <th>Date (IST)</th>
+                <th>Customer</th>
+                <th>Mode</th>
+                <th class="num">GST (₹)</th>
+                <th class="num">Total (₹)</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="7" class="muted" style="text-align:center; padding:20px;">No bills found for this date range.</td></tr>
+        }
+        @foreach (var s in Model)
+        {
+            <tr>
+                <td><strong>@s.InvoiceNo</strong></td>
+                <td>@TimeZoneInfo.ConvertTimeFromUtc(s.CreatedAt, ist).ToString("dd MMM yyyy, hh:mm tt")</td>
+                <td>@(s.CustomerName ?? "Walk-in")</td>
+                <td>@s.PaymentMode</td>
+                <td class="num">@s.Tax.ToString("N2")</td>
+                <td class="num"><strong>@s.Total.ToString("N2")</strong></td>
+                <td style="text-align:right;"><a class="btn sm" asp-controller="Sales" asp-action="Details" asp-route-id="@s.Id">Invoice</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

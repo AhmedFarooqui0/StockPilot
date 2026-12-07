@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = "Import products (CSV)";
+}
+
+<div class="card narrow">
+    <div class="card-h">
+        <h3>Bulk Upload Products from CSV / Excel</h3>
+        <a class="btn sm" asp-action="Index">Back to products</a>
+    </div>
+    <div class="card-b">
+        <p class="muted" style="margin-top:0;">
+            Upload a <code>.csv</code> file with columns in order:
+            <strong>Name, Sku, Barcode, Unit, Category, CostPrice, SellPrice, GstRate, Stock, ReorderLevel</strong>.
+        </p>
+
+        <div style="margin-bottom:16px;">
+            <a class="btn" asp-action="SampleCsv">Download Sample CSV Template</a>
+        </div>
+
+        <form method="post" asp-action="Import" enctype="multipart/form-data">
+            <label class="field">
+                <span>Select CSV file</span>
+                <input type="file" name="file" accept=".csv,text/csv" required />
+                <span class="hint">Tip: In Excel, choose "Save As &rarr; CSV (Comma delimited) (*.csv)". Duplicate SKUs are skipped automatically.</span>
+            </label>
+            <div class="actions">
+                <button class="btn primary" type="submit">Upload &amp; Import Products</button>
+            </div>
+        </form>
+    </div>
+</div>

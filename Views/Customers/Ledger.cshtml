@@ -1,0 +1,85 @@
+@model Customer
+@{
+    ViewData["Title"] = $"{Model.Name} — Khata";
+    var entries = ViewBag.Entries as List<CustomerLedgerEntry> ?? new();
+    var shopName = ViewBag.ShopName as string ?? "our shop";
+    var cleanPhone = new string((Model.Phone ?? "").Where(char.IsDigit).ToArray());
+    if (cleanPhone.Length == 10) cleanPhone = "91" + cleanPhone;
+    var waText = Uri.EscapeDataString($"Namaste {Model.Name}, aapka ₹{Model.Balance:N2} balance {shopName} par pending hai. Kripya jaldi payment karein. Dhanyavaad!");
+}
+
+<div class="form-grid" style="margin-bottom:16px;">
+    <div class="card"><div class="card-b">
+        <div class="muted">Current Balance</div>
+        <div style="font-size:24px; font-weight:700; margin:4px 0; color:@(Model.Balance > 0 ? "#B3261E" : "#1E7A5C");">
+            ₹ @Model.Balance.ToString("N2")
+        </div>
+        <div class="muted">@(Model.Balance > 0 ? "Customer ko dena hai (Udhaar Baaki)" : Model.Balance < 0 ? "Advance jama hai" : "Hisab clear hai")</div>
+        @if (Model.Balance > 0 && cleanPhone.Length >= 10)
+        {
+            <a class="btn sm" style="margin-top:10px; background:#1E7A5C; color:#fff; border-color:#1E7A5C;" target="_blank" href="https://wa.me/@cleanPhone?text=@waText">
+                Send WhatsApp reminder
+            </a>
+        }
+    </div></div>
+
+    <div class="card"><div class="card-b">
+        <form method="post" asp-action="RecordEntry">
+            <input type="hidden" name="customerId" value="@Model.Id" />
+            <div class="form-grid">
+                <label class="field"><span>Entry type</span>
+                    <select name="type">
+                        <option value="Jama">Jama (Payment Received)</option>
+                        <option value="Udhaar">Udhaar (Add Credit)</option>
+                    </select>
+                </label>
+                <label class="field"><span>Amount (₹)</span><input name="amount" type="number" step="0.01" min="0.01" required /></label>
+                <label class="field"><span>Mode</span>
+                    <select name="paymentMode">
+                        <option value="Cash">Cash</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Bank">Bank Transfer</option>
+                    </select>
+                </label>
+                <label class="field"><span>Note</span><input name="note" placeholder="Optional" /></label>
+            </div>
+            <button class="btn primary" type="submit" style="margin-top:8px;">Save entry</button>
+        </form>
+    </div></div>
+</div>
+
+<div class="card">
+    <table class="tbl">
+        <thead>
+            <tr>
+                <th>Date (IST)</th>
+                <th>Type</th>
+                <th>Mode</th>
+                <th>Note</th>
+                <th class="num">Amount (₹)</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (entries.Count == 0)
+        {
+            <tr><td colspan="5" class="muted" style="text-align:center; padding:20px;">No transactions yet.</td></tr>
+        }
+        @foreach (var e in entries)
+        {
+            var isUdhaar = e.Amount > 0;
+            <tr>
+                <td>@TimeZoneInfo.ConvertTimeFromUtc(e.CreatedAt, TimeZoneInfo.FindSystemTimeZoneById("India Standard Time")).ToString("dd MMM yyyy, hh:mm tt")</td>                <td><strong>@(isUdhaar ? "Udhaar (+)" : "Jama (-)")</strong></td>
+                <td>@e.PaymentMode</td>
+                <td>@(e.Note ?? "—")</td>
+                <td class="num" style="font-weight:600; color:@(isUdhaar ? "#B3261E" : "#1E7A5C");">
+                    @(isUdhaar ? "+" : "-") ₹@Math.Abs(e.Amount).ToString("N2")
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<div class="actions" style="margin-top:12px;">
+    <a class="btn" asp-action="Index">Back to customers</a>
+</div>

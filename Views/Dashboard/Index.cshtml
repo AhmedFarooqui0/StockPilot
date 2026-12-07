@@ -1,0 +1,144 @@
+@model DashboardVm
+@{
+    ViewData["Title"] = "Dashboard";
+    var max = Math.Max(1d, Model.Week.Max(d => (double)d.Total));
+    bool isCashier = User.IsInRole(Roles.Cashier);
+    decimal todayProfit = ViewBag.TodayProfit ?? 0m;
+    decimal totalUdhaar = ViewBag.TotalUdhaar ?? 0m;
+    int dueCustomerCount = ViewBag.DueCustomerCount ?? 0;
+    var expiring = ViewBag.Expiring as List<Product> ?? new();
+    int expiringCount = ViewBag.ExpiringCount ?? 0;
+    var todayIst = DateOnly.FromDateTime(Fmt.ToIst(DateTime.UtcNow));
+}
+
+<section class="kpis">
+    <div class="kpi">
+        <span>Sales today</span>
+        <strong>@Fmt.Money0(Model.TodaySales)</strong>
+        <span>@Model.TodayBills @(Model.TodayBills == 1 ? "bill" : "bills")</span>
+    </div>
+
+    @if (!isCashier)
+    {
+        <div class="kpi">
+            <span>Est. profit today</span>
+            <strong style="color:@(todayProfit >= 0 ? "#1E7A5C" : "#B3261E");">@Fmt.Money0(todayProfit)</strong>
+            <span>Excl. GST &amp; item cost</span>
+        </div>
+    }
+
+    <div class="kpi">
+        <span>Pending udhaar (Baaki)</span>
+        <strong style="color:@(totalUdhaar > 0 ? "#B3261E" : "#18242E");">@Fmt.Money0(totalUdhaar)</strong>
+        <span><a asp-controller="Customers" asp-action="Index" asp-route-dueOnly="true">@dueCustomerCount @(dueCustomerCount == 1 ? "customer" : "customers") due</a></span>
+    </div>
+
+    @if (!isCashier)
+    {
+        <div class="kpi">
+            <span>Stock value (at cost)</span>
+            <strong>@Fmt.Money0(Model.StockValue)</strong>
+            <span>@Model.ProductCount active products</span>
+        </div>
+    }
+
+    <div class="kpi @(Model.LowStockCount > 0 ? "warn" : "")">
+        <span>Need reordering</span>
+        <strong>@Model.LowStockCount</strong>
+        <span>@(Model.LowStockCount > 0 ? "At or below reorder level" : "Everything is stocked")</span>
+    </div>
+</section>
+
+<section class="grid2">
+    <div class="card">
+        <div class="card-h"><h3>Sales, last 7 days</h3></div>
+        <div class="bars">
+            @foreach (var d in Model.Week)
+            {
+                var h = (int)Math.Round((double)d.Total / max * 100);
+                <div class="bar" title="@Fmt.Money(d.Total)">
+                    <div class="bar-t"><div class="bar-v" style="height:@(h)%"></div></div>
+                    <div class="bar-n">@d.Label</div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-h"><h3>Running low</h3><a asp-controller="Products" asp-action="Index" asp-route-low="true">See all</a></div>
+        @if (!Model.LowStock.Any())
+        {
+            <div class="empty">No product is below its reorder level.</div>
+        }
+        else
+        {
+            <div class="wrap-x"><table class="tbl">
+                <thead><tr><th>Product</th><th class="num">In stock</th><th class="num">Reorder at</th></tr></thead>
+                <tbody>
+                @foreach (var p in Model.LowStock)
+                {
+                    <tr>
+                        <td>@p.Name</td>
+                        <td class="num"><span class="chip @(p.Stock <= 0 ? "out" : "low")">@p.Stock @p.Unit</span></td>
+                        <td class="num">@p.ReorderLevel</td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+        }
+    </div>
+</section>
+
+@if (expiringCount > 0)
+{
+    <section class="card" style="margin-bottom:16px; border-color:#B3261E;">
+        <div class="card-h">
+            <h3>Expiring soon (next 30 days) — @expiringCount</h3>
+            <a asp-controller="Products" asp-action="Index">Manage products</a>
+        </div>
+        <div class="wrap-x"><table class="tbl">
+            <thead><tr><th>Product</th><th>Batch</th><th>Expiry Date</th><th class="num">Stock</th></tr></thead>
+            <tbody>
+            @foreach (var p in expiring)
+            {
+                var isExpired = p.ExpiryDate!.Value < todayIst;
+                <tr>
+                    <td><strong>@p.Name</strong></td>
+                    <td>@(p.BatchNo ?? "—")</td>
+                    <td>
+                        <span class="chip @(isExpired ? "out" : "low")">
+                            @p.ExpiryDate.Value.ToString("dd MMM yyyy") @(isExpired ? "(Expired)" : "")
+                        </span>
+                    </td>
+                    <td class="num">@p.Stock @p.Unit</td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    </section>
+}
+
+<section class="card">
+    <div class="card-h"><h3>Recent bills</h3><a asp-controller="Sales" asp-action="Index">All sales</a></div>
+    @if (!Model.Recent.Any())
+    {
+        <div class="empty">No bills yet. <a asp-controller="Billing" asp-action="Index">Make your first bill</a>.</div>
+    }
+    else
+    {
+        <div class="wrap-x"><table class="tbl">
+            <thead><tr><th>Invoice</th><th>Time</th><th>Payment</th><th class="num">Total</th></tr></thead>
+            <tbody>
+            @foreach (var s in Model.Recent)
+            {
+                <tr>
+                    <td><a asp-controller="Sales" asp-action="Details" asp-route-id="@s.Id">@s.InvoiceNo</a>@if (s.WasOffline) { <span class="chip info" style="margin-left:8px">Made offline</span> }</td>
+                    <td>@Fmt.Stamp(s.CreatedAt)</td>
+                    <td>@s.PaymentMode</td>
+                    <td class="num">@Fmt.Money(s.Total)</td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</section>

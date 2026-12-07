@@ -1,0 +1,76 @@
+@using System.Security.Claims
+@{
+    var ctl = ViewContext.RouteData.Values["controller"] as string;
+    string On(string c) => ctl == c ? "on" : "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - StockPilot</title>
+    <meta name="theme-color" content="#14202B" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="app">
+    <aside class="side">
+        <a class="brand" href="/">
+            <span class="mark">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="#fff" aria-hidden="true"><rect x="2" y="2" width="12" height="3" rx="1"/><rect x="2" y="6.5" width="9" height="3" rx="1"/><rect x="2" y="11" width="12" height="3" rx="1"/></svg>
+            </span>
+            <span>StockPilot</span>
+        </a>
+      <nav aria-label="Main">
+            <a class="@On("Dashboard")" asp-controller="Dashboard" asp-action="Index">@Icons.Svg("home") Dashboard</a>
+            <a class="@On("Billing")" asp-controller="Billing" asp-action="Index">@Icons.Svg("cart") Billing</a>
+            <a class="@On("Sales")" asp-controller="Sales" asp-action="Index">@Icons.Svg("receipt") Sales</a>
+                <a class="@On("Customers")" asp-controller="Customers" asp-action="Index">@Icons.Svg("wallet") Customers</a>
+            <a class="@On("Products")" asp-controller="Products" asp-action="Index">@Icons.Svg("box") Products</a>
+           @if (!User.IsInRole(Roles.Cashier))
+            {
+                <a class="@On("Purchases")" asp-controller="Purchases" asp-action="Index">@Icons.Svg("bag") Purchases</a>
+                <a class="@On("Suppliers")" asp-controller="Suppliers" asp-action="Index">@Icons.Svg("truck") Suppliers</a>
+                <a class="@On("Reports")" asp-controller="Reports" asp-action="Index">@Icons.Svg("chart") Reports</a>
+                <a class="@On("Staff")" asp-controller="Staff" asp-action="Index">@Icons.Svg("users") Staff</a>
+            }
+            @if (User.IsInRole(Roles.Owner))
+            {
+                <a class="@On("Settings")" asp-controller="Settings" asp-action="Index">@Icons.Svg("settings") Settings</a>
+            }
+        </nav>
+        </nav>
+        <div class="side-foot">
+            <div class="biz">@User.FindFirstValue("biz")</div>
+            <div class="who">@User.Identity?.Name, @User.FindFirstValue(ClaimTypes.Role)</div>
+            <form asp-controller="Account" asp-action="Logout" method="post" onsubmit="SP.onLogout()">
+                <button class="linkbtn" type="submit">@Icons.Svg("logout", 16) Sign out</button>
+            </form>
+        </div>
+    </aside>
+    <main class="main">
+        <header class="top">
+            <h1>@ViewData["Title"]</h1>
+            <div class="top-r">
+                <span id="net" class="net" data-state="online"><i></i><span class="txt">Online</span></span>
+                <form class="only-m" asp-controller="Account" asp-action="Logout" method="post" onsubmit="SP.onLogout()">
+                    <button class="btn sm" type="submit">Sign out</button>
+                </form>
+            </div>
+        </header>
+        <div class="content">
+            @if (TempData["Msg"] is string msg)
+            {
+                <div class="notice" role="status">@msg</div>
+            }
+            @RenderBody()
+        </div>
+    </main>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="~/js/offline.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

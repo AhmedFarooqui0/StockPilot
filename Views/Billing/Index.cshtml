@@ -1,0 +1,44 @@
+@{ ViewData["Title"] = "Billing"; }
+<div class="pos">
+    <section class="card pos-l">
+        <div class="search">
+            @Icons.Svg("search", 16)
+            <input id="q" placeholder="Search product, or scan a barcode and press Enter" autocomplete="off" autofocus aria-label="Find product" />
+        </div>
+        <div id="plist" class="plist" aria-label="Products"></div>
+    </section>
+
+    <section class="card pos-r">
+        <div class="card-h"><h3>Current bill</h3><button id="clear" class="btn ghost sm" type="button">Clear bill</button></div>
+        <div id="cart" class="cart"></div>
+        <div class="sum">
+            <div><span class="muted">Items</span><span id="sItems">0</span></div>
+            <div><span class="muted">Subtotal</span><span id="sGross">₹0.00</span></div>
+            <div><span class="muted">Discount (₹)</span><input id="disc" class="in" type="number" min="0" step="0.01" value="0" inputmode="decimal" aria-label="Discount in rupees" /></div>
+            <div><span class="muted">GST included</span><span id="sTax">₹0.00</span></div>
+            <div class="tot"><span>Total</span><span id="sTotal">₹0.00</span></div>
+        </div>
+        <div class="pay">
+            <label class="field" style="margin:0"><span>Payment</span>
+                <select id="mode">
+                    <option value="Cash">Cash</option>
+                    <option value="UPI">UPI</option>
+                    <option value="Card">Card</option>
+                    <option value="Credit">Credit (Udhaar)</option>
+                </select>
+            </label>
+            <label class="field" style="margin:0"><span>Khata Customer</span>
+                <select id="custSel">
+                    <option value="">-- Walk-in customer --</option>
+                </select>
+            </label>
+        </div>
+        <div id="walkinBox" style="padding: 0 14px 10px;">
+            <input id="cust" placeholder="Walk-in name (optional)" maxlength="80" style="width:100%;" />
+        </div>
+        <div class="pay-b"><button id="done" class="btn primary lg" type="button">Complete sale <kbd>F9</kbd></button></div>
+    </section>
+</div>
+@section Scripts {
+    <script src="~/js/pos.js" asp-append-version="true"></script>
+}

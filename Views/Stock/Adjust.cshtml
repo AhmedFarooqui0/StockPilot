@@ -1,0 +1,60 @@
+@model StockAdjustVm
+@{ ViewData["Title"] = "Adjust stock"; }
+<div class="card narrow">
+    <div class="card-h">
+        <div><h3>@Model.Product.Name</h3><span class="muted">@(Model.Product.Sku ?? "No SKU")</span></div>
+        <div style="text-align:right"><span class="muted">In stock now</span><div style="font-size:22px;font-weight:700">@Model.Product.Stock @Model.Product.Unit</div></div>
+    </div>
+    <div class="card-b">
+        <form method="post" asp-action="Adjust" asp-route-id="@Model.Product.Id">
+            <div asp-validation-summary="ModelOnly" class="alert"></div>
+            <div class="form-grid">
+                <label class="field"><span>What happened</span>
+                    <select asp-for="Direction">
+                        <option value="in">Stock came in</option>
+                        <option value="out">Stock went out</option>
+                    </select>
+                </label>
+                <label class="field"><span>Quantity</span>
+                    <input asp-for="Quantity" type="number" min="1" />
+                    <span asp-validation-for="Quantity" class="err"></span>
+                </label>
+                <label class="field"><span>Reason</span>
+                    <select asp-for="Reason">
+                        <option>Purchase</option><option>Customer return</option><option>Damaged</option><option>Expired</option><option>Count correction</option>
+                    </select>
+                </label>
+                <label class="field"><span>Note <small class="muted">(optional)</small></span><input asp-for="Note" /></label>
+            </div>
+            <div class="actions">
+                <button class="btn primary" type="submit">Update stock</button>
+                <a class="btn" asp-controller="Products" asp-action="Index">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card narrow" style="margin-top:16px">
+    <div class="card-h"><h3>Recent changes</h3></div>
+    @if (!Model.Recent.Any())
+    {
+        <div class="empty">No stock changes recorded yet.</div>
+    }
+    else
+    {
+        <div class="wrap-x"><table class="tbl">
+            <thead><tr><th>When</th><th>Reason</th><th class="num">Change</th><th>By</th></tr></thead>
+            <tbody>
+            @foreach (var m in Model.Recent)
+            {
+                <tr>
+                    <td>@Fmt.Stamp(m.CreatedAt)</td>
+                    <td>@m.Reason<span class="sub">@m.Note</span></td>
+                    <td class="num">@(m.Quantity > 0 ? "+" : "")@m.Quantity</td>
+                    <td>@m.CreatedBy</td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</div>

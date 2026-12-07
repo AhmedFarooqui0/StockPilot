@@ -1,0 +1,45 @@
+﻿@model List<Supplier>
+@{
+    ViewData["Title"] = "Suppliers";
+    var q = ViewBag.Q as string;
+}
+<div class="toolbar" style="display:flex; gap:10px; justify-content:space-between; flex-wrap:wrap; margin-bottom:14px;">
+    <form method="get" style="display:flex; gap:8px;">
+        <input name="q" value="@q" placeholder="Search supplier or phone..." />
+        <button class="btn" type="submit">Search</button>
+        @if (!string.IsNullOrEmpty(q)) { <a class="btn" asp-action="Index">Clear</a> }
+    </form>
+    <a class="btn primary" asp-action="Create">@Icons.Svg("plus", 16) Add supplier</a>
+</div>
+
+<div class="card">
+    <table class="tbl">
+        <thead>
+            <tr>
+                <th>Supplier name</th>
+                <th>Contact person</th>
+                <th>Phone</th>
+                <th>GSTIN</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="6" class="muted" style="text-align:center; padding:24px;">No suppliers yet. Add your first wholesaler or distributor.</td></tr>
+        }
+        @foreach (var s in Model)
+        {
+            <tr>
+                <td><strong>@s.Name</strong></td>
+                <td>@(s.ContactPerson ?? "—")</td>
+                <td>@(s.Phone ?? "—")</td>
+                <td class="num">@(s.Gstin ?? "—")</td>
+                <td>@(s.IsActive ? "Active" : "Inactive")</td>
+                <td style="text-align:right;"><a class="btn sm" asp-action="Edit" asp-route-id="@s.Id">Edit</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

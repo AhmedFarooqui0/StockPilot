@@ -1,0 +1,50 @@
+@model List<AppUser>
+@{
+    ViewData["Title"] = "Staff";
+}
+<div class="toolbar" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+    <span class="muted">Manage counter cashiers, managers, and passwords</span>
+    <a class="btn primary" asp-action="Create">@Icons.Svg("plus", 16) Add staff</a>
+</div>
+
+<div class="card">
+    <table class="tbl">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email (Login ID)</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Reset password</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var u in Model)
+        {
+            <tr>
+                <td><strong>@u.FullName</strong></td>
+                <td>@u.Email</td>
+                <td>@u.Role</td>
+                <td>@(u.IsActive ? "Active" : "Inactive")</td>
+                <td>
+                    <form method="post" asp-action="ResetPassword" style="display:flex; gap:6px; align-items:center;">
+                        <input type="hidden" name="id" value="@u.Id" />
+                        <input type="password" name="newPassword" placeholder="New password (6+ chars)" minlength="6" required style="width:160px; padding:4px 8px;" />
+                        <button class="btn sm" type="submit">Update</button>
+                    </form>
+                </td>
+                <td style="text-align:right;">
+                    @if (u.Role != Roles.Owner)
+                    {
+                        <form method="post" asp-action="ToggleActive" style="display:inline;">
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <button class="btn sm" type="submit">@(u.IsActive ? "Deactivate" : "Activate")</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,52 @@
+@model Tenant
+@{
+    ViewData["Title"] = "Shop settings";
+}
+
+<div class="card narrow" style="margin-bottom:16px;"><div class="card-b">
+    <h3 style="margin-top:0; margin-bottom:12px;">Business &amp; GST Invoice Details</h3>
+    <form method="post" asp-action="Index">
+        <div asp-validation-summary="ModelOnly" class="alert"></div>
+        <label class="field"><span>Shop / Business name</span>
+            <input asp-for="Name" required />
+            <span asp-validation-for="Name" class="err"></span>
+        </label>
+        <div class="form-grid">
+            <label class="field"><span>GSTIN</span>
+                <input asp-for="Gstin" maxlength="15" placeholder="e.g. 27AAAAA0000A1Z5" style="text-transform:uppercase;" />
+                <span class="hint">Printed on GST invoices. Leave blank if unregistered.</span>
+            </label>
+            <label class="field"><span>Phone</span>
+                <input asp-for="Phone" inputmode="tel" placeholder="Shop contact number" />
+            </label>
+            <label class="field"><span>Invoice prefix</span>
+                <input asp-for="InvoicePrefix" maxlength="8" style="text-transform:uppercase;" />
+                <span class="hint">Example: INV gives INV-00001.</span>
+            </label>
+        </div>
+        <label class="field"><span>Shop address</span>
+            <input asp-for="Address" placeholder="Full address printed on receipts" />
+        </label>
+        <div class="actions">
+            <button class="btn primary" type="submit">Save shop settings</button>
+        </div>
+    </form>
+</div></div>
+
+<div class="card narrow"><div class="card-b">
+    <h3 style="margin-top:0; margin-bottom:12px;">Change Owner Password</h3>
+    <form method="post" asp-action="ChangePassword">
+        <div class="form-grid">
+            <label class="field"><span>Current password</span>
+                <input type="password" name="currentPassword" required />
+            </label>
+            <label class="field"><span>New password</span>
+                <input type="password" name="newPassword" minlength="8" required />
+                <span class="hint">Minimum 8 characters.</span>
+            </label>
+        </div>
+        <div class="actions">
+            <button class="btn" type="submit">Update password</button>
+        </div>
+    </form>
+</div></div>

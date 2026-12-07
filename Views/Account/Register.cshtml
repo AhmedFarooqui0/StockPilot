@@ -1,0 +1,33 @@
+@model RegisterVm
+@{
+    Layout = "_Auth";
+    ViewData["Title"] = "Create account";
+}
+<h2>Create your shop account</h2>
+<p class="muted">Takes a minute. You can add products right after.</p>
+<form asp-action="Register" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert"></div>
+    <label class="field"><span>Business name</span>
+        <input asp-for="BusinessName" autofocus />
+        <span asp-validation-for="BusinessName" class="err"></span>
+    </label>
+    <label class="field"><span>Your name</span>
+        <input asp-for="OwnerName" autocomplete="name" />
+        <span asp-validation-for="OwnerName" class="err"></span>
+    </label>
+    <label class="field"><span>Email</span>
+        <input asp-for="Email" type="email" autocomplete="username" />
+        <span asp-validation-for="Email" class="err"></span>
+    </label>
+    <label class="field"><span>Mobile number <small class="muted">(optional)</small></span>
+        <input asp-for="Phone" type="tel" autocomplete="tel" />
+    </label>
+    <label class="field"><span>Password</span>
+        <input asp-for="Password" type="password" autocomplete="new-password" />
+        <span class="hint">At least 8 characters.</span>
+        <span asp-validation-for="Password" class="err"></span>
+    </label>
+    <label class="check"><input asp-for="LoadSamples" /> Add sample products so I can try billing right away</label>
+    <button class="btn primary lg" type="submit">Create account</button>
+</form>
+<p class="muted" style="margin-top:18px">Already have an account? <a asp-action="Login">Sign in</a></p>

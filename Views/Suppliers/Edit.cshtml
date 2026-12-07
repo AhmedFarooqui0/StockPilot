@@ -1,0 +1,25 @@
+﻿@model Supplier
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Add supplier" : "Edit supplier";
+}
+<div class="card narrow"><div class="card-b">
+<form method="post" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id.ToString())">
+    <div asp-validation-summary="ModelOnly" class="alert"></div>
+    <label class="field"><span>Supplier / Agency name</span>
+        <input asp-for="Name" autofocus />
+        <span asp-validation-for="Name" class="err"></span>
+    </label>
+    <div class="form-grid">
+        <label class="field"><span>Contact person</span><input asp-for="ContactPerson" /></label>
+        <label class="field"><span>Phone</span><input asp-for="Phone" inputmode="tel" /></label>
+        <label class="field"><span>GSTIN</span><input asp-for="Gstin" /><span class="hint">Optional.</span></label>
+    </div>
+    <label class="field"><span>Address</span><input asp-for="Address" /></label>
+    <label class="check"><input asp-for="IsActive" /> Active supplier</label>
+    <div class="actions">
+        <button class="btn primary" type="submit">@(isNew ? "Add supplier" : "Save changes")</button>
+        <a class="btn" asp-action="Index">Cancel</a>
+    </div>
+</form>
+</div></div>

@@ -1,0 +1,164 @@
+@model Sale
+@{
+    ViewData["Title"] = "Invoice " + Model.InvoiceNo;
+    var biz = (Tenant)ViewBag.Biz;
+    var returnedMap = ViewBag.ReturnedByProduct as Dictionary<int, int> ?? new();
+    var returnedMoves = ViewBag.ReturnedMoves as List<StockMovement> ?? new();
+    bool canReturn = !User.IsInRole(Roles.Cashier) && Model.Items.Any(i => i.Qty - returnedMap.GetValueOrDefault(i.ProductId, 0) > 0);
+}
+
+<style>
+    @@media print {
+        body.thermal-print .sidebar,
+        body.thermal-print .topbar,
+        body.thermal-print .no-print { display: none !important; }
+        body.thermal-print .main,
+        body.thermal-print .content { padding: 0 !important; margin: 0 !important; }
+        body.thermal-print .inv {
+            width: 76mm !important;
+            max-width: 76mm !important;
+            margin: 0 !important;
+            padding: 4mm 2mm !important;
+            border: none !important;
+            box-shadow: none !important;
+            font-size: 11px !important;
+            font-family: 'Courier New', monospace !important;
+            color: #000 !important;
+        }
+        body.thermal-print .inv-h { flex-direction: column !important; text-align: center !important; gap: 4px !important; }
+        body.thermal-print .inv-h > div { text-align: center !important; }
+        body.thermal-print .inv h2 { font-size: 14px !important; margin: 2px 0 !important; }
+        body.thermal-print .tbl th,
+        body.thermal-print .tbl td { padding: 3px 2px !important; font-size: 11px !important; }
+        body.thermal-print .inv-t { width: 100% !important; font-size: 11px !important; }
+    }
+</style>
+
+<div class="toolbar no-print" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
+    <a class="btn" asp-action="Index">Back to sales</a>
+    <span class="grow"></span>
+    @if (canReturn)
+    {
+        <button class="btn" type="button" onclick="document.getElementById('retBox').style.display='block'">Sales Return</button>
+    }
+    <button class="btn" type="button" onclick="printReceipt('thermal')">Thermal Receipt (80mm)</button>
+    <button class="btn primary" type="button" onclick="printReceipt('a4')">Print A4 Invoice</button>
+</div>
+
+@if (canReturn)
+{
+    <div id="retBox" class="card no-print" style="display:none; margin-bottom:16px; border-color:#B3261E;">
+        <div class="card-h">
+            <h3>Sales Return / Credit Note (@Model.InvoiceNo)</h3>
+            <button class="btn ghost sm" type="button" onclick="document.getElementById('retBox').style.display='none'">Close</button>
+        </div>
+        <div class="card-b">
+            <form method="post" asp-action="ReturnItems" asp-route-id="@Model.Id">
+                <table class="tbl" style="margin-bottom:12px;">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="num">Sold</th>
+                            <th class="num">Already Returned</th>
+                            <th class="num">Return Qty</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        var prev = returnedMap.GetValueOrDefault(item.ProductId, 0);
+                        var rem = item.Qty - prev;
+                        <tr>
+                            <td>@item.ProductName (@Fmt.Money(item.UnitPrice))</td>
+                            <td class="num">@item.Qty</td>
+                            <td class="num">@prev</td>
+                            <td class="num">
+                                <input type="hidden" name="productIds" value="@item.ProductId" />
+                                <input type="number" name="qtys" value="0" min="0" max="@rem" @(rem == 0 ? "disabled" : "") style="width:80px; text-align:right;" />
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                    <input name="note" placeholder="Return reason (optional)" style="flex:1; min-width:200px;" />
+                    <button class="btn primary" type="submit">Confirm Return &amp; Restore Stock</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<div class="card inv">
+    <div class="inv-h">
+        <div>
+            <h2>@biz.Name</h2>
+            @if (!string.IsNullOrWhiteSpace(biz.Address)) { <div class="muted">@biz.Address</div> }
+            @if (!string.IsNullOrWhiteSpace(biz.Gstin)) { <div class="muted">GSTIN: @biz.Gstin</div> }
+            @if (!string.IsNullOrWhiteSpace(biz.Phone)) { <div class="muted">Ph: @biz.Phone</div> }
+        </div>
+        <div style="text-align:right">
+            <h2>@Model.InvoiceNo</h2>
+            <div class="muted">@Fmt.Stamp(Model.CreatedAt)</div>
+            <div class="muted">@(Model.CustomerName ?? "Walk-in customer") · @Model.PaymentMode</div>
+        </div>
+    </div>
+    <table class="tbl">
+        <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+        @foreach (var i in Model.Items)
+        {
+            var prev = returnedMap.GetValueOrDefault(i.ProductId, 0);
+            <tr>
+                <td>
+                    @i.ProductName
+                    <span class="sub">GST @i.GstRate.ToString("0.##")% included @(prev > 0 ? $"· Returned: {prev}" : "")</span>
+                </td>
+                <td class="num">@i.Qty</td>
+                <td class="num">@Fmt.Money(i.UnitPrice)</td>
+                <td class="num">@Fmt.Money(i.LineTotal)</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    <div class="inv-t">
+        <div><span>Subtotal</span><span>@Fmt.Money(Model.Gross)</span></div>
+        @if (Model.Discount > 0) { <div><span>Discount</span><span>-@Fmt.Money(Model.Discount)</span></div> }
+        <div class="muted"><span>GST included</span><span>@Fmt.Money(Model.Tax)</span></div>
+        <div class="g"><span>Total</span><span>@Fmt.Money(Model.Total)</span></div>
+    </div>
+    <div style="text-align:center; margin-top:14px; font-size:12px;" class="muted">
+        Thank you for shopping with @biz.Name!
+    </div>
+</div>
+
+@if (returnedMoves.Count > 0)
+{
+    <div class="card no-print" style="margin-top:16px;">
+        <div class="card-h"><h3>Return History on this Invoice</h3></div>
+        <table class="tbl">
+            <thead><tr><th>Date</th><th>Product</th><th class="num">Returned Qty</th><th>By</th></tr></thead>
+            <tbody>
+            @foreach (var r in returnedMoves)
+            {
+                var pName = Model.Items.FirstOrDefault(x => x.ProductId == r.ProductId)?.ProductName ?? $"Product #{r.ProductId}";
+                <tr>
+                    <td>@Fmt.Stamp(r.CreatedAt)</td>
+                    <td>@pName</td>
+                    <td class="num" style="color:#1E7A5C; font-weight:600;">+@r.Quantity</td>
+                    <td>@r.CreatedBy</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+
+<script>
+    function printReceipt(mode) {
+        if (mode === 'thermal') document.body.classList.add('thermal-print');
+        else document.body.classList.remove('thermal-print');
+        window.print();
+        setTimeout(() => document.body.classList.remove('thermal-print'), 500);
+    }
+</script>

@@ -1,0 +1,21 @@
+@{
+    ViewData["Title"] = "Add staff";
+}
+<div class="card narrow"><div class="card-b">
+<form method="post" asp-action="Create">
+    <div asp-validation-summary="All" class="alert"></div>
+    <label class="field"><span>Full name</span><input name="fullName" autofocus required /></label>
+    <label class="field"><span>Email (used to sign in)</span><input name="email" type="email" required /></label>
+    <label class="field"><span>Role</span>
+        <select name="role">
+            <option value="@Roles.Cashier">Cashier (Billing &amp; Sales only)</option>
+            <option value="@Roles.Manager">Manager (Products, Stock, Purchases &amp; Billing)</option>
+        </select>
+    </label>
+    <label class="field"><span>Password</span><input name="password" type="password" minlength="6" required /><span class="hint">At least 6 characters.</span></label>
+    <div class="actions">
+        <button class="btn primary" type="submit">Add staff member</button>
+        <a class="btn" asp-action="Index">Cancel</a>
+    </div>
+</form>
+</div></div>

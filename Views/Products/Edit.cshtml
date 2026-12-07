@@ -1,0 +1,57 @@
+@model Product
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Add product" : "Edit product";
+    var hasExtra = !string.IsNullOrWhiteSpace(Model.BatchNo) || Model.ExpiryDate.HasValue || !string.IsNullOrWhiteSpace(Model.Variant);
+}
+<div class="card narrow"><div class="card-b">
+<form method="post" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id.ToString())">
+    <div asp-validation-summary="ModelOnly" class="alert"></div>
+    <label class="field"><span>Product name</span>
+        <input asp-for="Name" autofocus />
+        <span asp-validation-for="Name" class="err"></span>
+    </label>
+    <div class="form-grid">
+        <label class="field"><span>SKU</span><input asp-for="Sku" /><span class="hint">Your own short code. Optional.</span><span asp-validation-for="Sku" class="err"></span></label>
+        <label class="field"><span>Barcode</span><input asp-for="Barcode" inputmode="numeric" /><span class="hint">Scan it here, or leave blank.</span></label>
+        <label class="field"><span>Category</span><input asp-for="Category" /></label>
+        <label class="field"><span>Unit</span>
+            <input asp-for="Unit" list="unit-list" />
+            <datalist id="unit-list">
+                <option value="pcs"></option><option value="kg"></option><option value="gm"></option>
+                <option value="ltr"></option><option value="ml"></option><option value="box"></option>
+                <option value="pack"></option><option value="meter"></option>
+            </datalist>
+            <span class="hint">For example pcs, kg, box, ltr.</span>
+        </label>
+        <label class="field"><span>Cost price (₹)</span><input asp-for="CostPrice" type="number" step="0.01" min="0" /><span asp-validation-for="CostPrice" class="err"></span></label>
+        <label class="field"><span>Selling price (₹)</span><input asp-for="SellPrice" type="number" step="0.01" min="0" /><span class="hint">Include GST. This is the price on the bill.</span><span asp-validation-for="SellPrice" class="err"></span></label>
+        <label class="field"><span>GST rate (%)</span>
+            <select asp-for="GstRate">
+                <option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option>
+            </select>
+        </label>
+        <label class="field"><span>Reorder level</span><input asp-for="ReorderLevel" type="number" min="0" /><span class="hint">Warn me when stock falls to this number.</span></label>
+        @if (isNew)
+        {
+            <label class="field"><span>Opening stock</span><input asp-for="Stock" type="number" min="0" /><span asp-validation-for="Stock" class="err"></span></label>
+        }
+    </div>
+
+    <details @(hasExtra ? "open" : "") style="margin: 14px 0; padding: 10px 12px; border: 1px solid #DCE2E7; border-radius: 5px;">
+        <summary style="cursor: pointer; font-weight: 600; color: #18242E;">More details (Batch, Expiry, Variant — optional)</summary>
+        <div class="form-grid" style="margin-top: 12px;">
+            <label class="field"><span>Batch number</span><input asp-for="BatchNo" /><span class="hint">Useful for medical or packaged goods.</span></label>
+            <label class="field"><span>Expiry date</span><input asp-for="ExpiryDate" type="date" /></label>
+            <label class="field"><span>Variant / Size / Color</span><input asp-for="Variant" /><span class="hint">For example XL, Red, 500g.</span></label>
+        </div>
+    </details>
+
+    <label class="check"><input asp-for="IsActive" /> Available for billing</label>
+    <div class="actions">
+        <button class="btn primary" type="submit">@(isNew ? "Add product" : "Save changes")</button>
+        <a class="btn" asp-action="Index">Cancel</a>
+    </div>
+</form>
+</div></div>
+</div></div>

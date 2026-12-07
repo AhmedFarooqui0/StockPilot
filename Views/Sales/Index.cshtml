@@ -1,0 +1,26 @@
+@model List<Sale>
+@{ ViewData["Title"] = "Sales"; }
+<div class="card">
+    @if (!Model.Any())
+    {
+        <div class="empty">No sales yet. <a asp-controller="Billing" asp-action="Index">Open billing</a> to make the first one.</div>
+    }
+    else
+    {
+        <div class="wrap-x"><table class="tbl">
+            <thead><tr><th>Invoice</th><th>Date and time</th><th>Customer</th><th>Payment</th><th class="num">Total</th></tr></thead>
+            <tbody>
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@s.Id">@s.InvoiceNo</a>@if (s.WasOffline) { <span class="chip info" style="margin-left:8px">Made offline</span> }</td>
+                    <td>@Fmt.Stamp(s.CreatedAt)</td>
+                    <td>@(s.CustomerName ?? "Walk-in")</td>
+                    <td>@s.PaymentMode</td>
+                    <td class="num">@Fmt.Money(s.Total)</td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</div>

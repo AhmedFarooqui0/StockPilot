@@ -1,0 +1,105 @@
+@model List<Product>
+@{
+    ViewData["Title"] = "Print Barcode Labels";
+    var biz = (Tenant)ViewBag.Biz;
+    bool singleMode = ViewBag.SingleMode == true;
+    int copies = ViewBag.Copies ?? 12;
+
+    var labels = new List<Product>();
+    if (singleMode && Model.Count == 1)
+    {
+        for (int i = 0; i < copies; i++) labels.Add(Model[0]);
+    }
+    else
+    {
+        labels.AddRange(Model);
+    }
+}
+
+<style>
+    .label-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: 12px;
+    }
+    .b-sticker {
+        background: #fff;
+        border: 1px dashed #9AA5B1;
+        border-radius: 6px;
+        padding: 10px 8px;
+        text-align: center;
+        page-break-inside: avoid;
+    }
+    .b-shop { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #3E4C59; }
+    .b-name { font-size: 12px; font-weight: 600; margin: 2px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .b-price { font-size: 13px; font-weight: 700; margin-top: 2px; }
+    .b-code-txt { font-family: monospace; font-size: 11px; letter-spacing: 1px; }
+
+    @@media print {
+        .sidebar, .topbar, .no-print { display: none !important; }
+        .main, .content { padding: 0 !important; margin: 0 !important; }
+        .label-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .b-sticker { border: 1px solid #ccc; border-radius: 0; padding: 6px 4px; }
+    }
+</style>
+
+<div class="toolbar no-print" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:16px;">
+    <a class="btn" asp-action="Index">Back to products</a>
+    @if (singleMode && Model.Count == 1)
+    {
+        <form method="get" style="display:flex; gap:8px; align-items:center;">
+            <input type="hidden" name="id" value="@Model[0].Id" />
+            <label style="display:flex; gap:6px; align-items:center; font-size:14px;">
+                <span>Copies</span>
+                <input type="number" name="copies" value="@copies" min="1" max="100" style="width:75px;" />
+            </label>
+            <button class="btn" type="submit">Update</button>
+        </form>
+    }
+    <span class="grow"></span>
+    <button class="btn primary" type="button" onclick="window.print()">Print Labels</button>
+</div>
+
+@if (!labels.Any())
+{
+    <div class="card"><div class="empty">No active products found to generate barcodes.</div></div>
+}
+else
+{
+    <div class="label-grid">
+        @for (int i = 0; i < labels.Count; i++)
+        {
+            var p = labels[i];
+            var code = !string.IsNullOrWhiteSpace(p.Barcode)
+                ? p.Barcode
+                : (!string.IsNullOrWhiteSpace(p.Sku) ? p.Sku : $"SP{p.Id:D5}");
+            <div class="b-sticker">
+                <div class="b-shop">@biz.Name</div>
+                <div class="b-name" title="@p.Name">@p.Name</div>
+                <svg class="bc-svg" data-code="@code" style="max-width:100%; height:44px;"></svg>
+                <div class="b-code-txt">@code</div>
+                <div class="b-price">MRP @Fmt.Money(p.SellPrice) / @p.Unit</div>
+            </div>
+        }
+    </div>
+}
+
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script>
+    document.querySelectorAll('.bc-svg').forEach(svg => {
+        const code = svg.getAttribute('data-code');
+        if (window.JsBarcode) {
+            try {
+                JsBarcode(svg, code, {
+                    format: 'CODE128',
+                    width: 1.6,
+                    height: 38,
+                    displayValue: false,
+                    margin: 0
+                });
+            } catch (e) { svg.remove(); }
+        } else {
+            svg.remove();
+        }
+    });
+</script>

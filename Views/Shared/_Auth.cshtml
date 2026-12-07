@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - StockPilot</title>
+    <meta name="theme-color" content="#14202B" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="auth">
+    <section class="auth-hero">
+        <a class="brand" href="/" style="padding:0">
+            <span class="mark"><svg width="16" height="16" viewBox="0 0 16 16" fill="#fff" aria-hidden="true"><rect x="2" y="2" width="12" height="3" rx="1"/><rect x="2" y="6.5" width="9" height="3" rx="1"/><rect x="2" y="11" width="12" height="3" rx="1"/></svg></span>
+            <span>StockPilot</span>
+        </a>
+        <div>
+            <h2>Stock and billing that keep working when the internet does not.</h2>
+            <p>Made for shops that sell all day. Bill customers, track stock and see what to reorder, online or offline.</p>
+        </div>
+        <ul>
+            <li>Bills are saved on your device and sync when you are back online</li>
+            <li>GST-ready invoices with prices that include tax</li>
+            <li>Low stock list so nothing runs out on a busy day</li>
+        </ul>
+    </section>
+    <section class="auth-form">
+        <div class="auth-box">@RenderBody()</div>
+    </section>
+</div>
+<script src="~/js/offline.js" asp-append-version="true"></script>
+</body>
+</html>

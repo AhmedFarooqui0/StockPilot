@@ -1,0 +1,22 @@
+@model LoginVm
+@{
+    Layout = "_Auth";
+    ViewData["Title"] = "Sign in";
+}
+<h2>Sign in</h2>
+<p class="muted">Enter your email and password to open your shop.</p>
+<form asp-action="Login" method="post">
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div asp-validation-summary="ModelOnly" class="alert"></div>
+    <label class="field"><span>Email</span>
+        <input asp-for="Email" type="email" autocomplete="username" autofocus />
+        <span asp-validation-for="Email" class="err"></span>
+    </label>
+    <label class="field"><span>Password</span>
+        <input asp-for="Password" type="password" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="err"></span>
+    </label>
+    <label class="check"><input asp-for="RememberMe" /> Keep me signed in on this device</label>
+    <button class="btn primary lg" type="submit">Sign in</button>
+</form>
+<p class="muted" style="margin-top:18px">New here? <a asp-action="Register">Create your shop account</a></p>

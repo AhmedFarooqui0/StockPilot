@@ -1,0 +1,124 @@
+@{
+    ViewData["Title"] = "Record purchase";
+    var suppliers = ViewBag.Suppliers as List<Supplier> ?? new();
+    var products = ViewBag.Products as List<Product> ?? new();
+    var today = DateOnly.FromDateTime(DateTime.Now).ToString("yyyy-MM-dd");
+}
+<div class="card"><div class="card-b">
+@if (suppliers.Count == 0)
+{
+    <div class="alert">You need at least one supplier before recording a purchase. <a asp-controller="Suppliers" asp-action="Create">Add a supplier first</a>.</div>
+}
+else
+{
+<form method="post" asp-action="Create" id="pur-form">
+    <div asp-validation-summary="All" class="alert"></div>
+    <div class="form-grid">
+        <label class="field"><span>Supplier</span>
+            <select name="supplierId" required>
+                <option value="">-- Select supplier --</option>
+                @foreach (var s in suppliers)
+                {
+                    <option value="@s.Id">@s.Name</option>
+                }
+            </select>
+        </label>
+        <label class="field"><span>Supplier bill / invoice #</span><input name="supplierInvoiceNo" placeholder="Optional" /></label>
+        <label class="field"><span>Purchase date</span><input name="purchaseDate" type="date" value="@today" required /></label>
+        <label class="field"><span>Payment status</span>
+            <select name="paymentStatus">
+                <option value="Paid">Paid</option>
+                <option value="Unpaid">Unpaid (Credit)</option>
+                <option value="Partial">Partial</option>
+            </select>
+        </label>
+    </div>
+
+    <h3 style="margin:18px 0 8px; font-size:15px;">Items received</h3>
+    <table class="tbl" id="items-tbl">
+        <thead>
+            <tr>
+                <th style="width:45%;">Product</th>
+                <th style="width:15%;">Qty received</th>
+                <th style="width:20%;">Unit cost (₹)</th>
+                <th style="width:15%;" class="num">Total (₹)</th>
+                <th style="width:5%;"></th>
+            </tr>
+        </thead>
+        <tbody id="items-body">
+            <tr>
+                <td>
+                    <select name="productId" class="prod-sel" required onchange="onProdChange(this)">
+                        <option value="">-- Select product --</option>
+                        @foreach (var pr in products)
+                        {
+                            <option value="@pr.Id" data-cost="@pr.CostPrice">@pr.Name (@pr.Unit)</option>
+                        }
+                    </select>
+                </td>
+                <td><input name="qty" type="number" min="1" value="1" class="qty-inp" oninput="recalc()" required /></td>
+                <td><input name="unitCost" type="number" step="0.01" min="0" value="0" class="cost-inp" oninput="recalc()" required /></td>
+                <td class="num row-tot">0.00</td>
+                <td><button type="button" class="btn sm" onclick="removeRow(this)">×</button></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+        <button type="button" class="btn sm" onclick="addRow()">+ Add another item</button>
+        <div style="font-size:16px; font-weight:600;">Grand Total: ₹ <span id="grand-tot">0.00</span></div>
+    </div>
+
+    <label class="field" style="margin-top:14px;"><span>Notes</span><input name="notes" placeholder="Optional remarks" /></label>
+
+    <div class="actions">
+        <button class="btn primary" type="submit">Save purchase &amp; add stock</button>
+        <a class="btn" asp-action="Index">Cancel</a>
+    </div>
+</form>
+}
+</div></div>
+
+@section Scripts {
+<script>
+    const tbody = document.getElementById('items-body');
+    const templateRow = tbody ? tbody.rows[0].cloneNode(true) : null;
+
+    function addRow() {
+        if (!templateRow) return;
+        const row = templateRow.cloneNode(true);
+        row.querySelector('.prod-sel').value = '';
+        row.querySelector('.qty-inp').value = 1;
+        row.querySelector('.cost-inp').value = 0;
+        row.querySelector('.row-tot').textContent = '0.00';
+        tbody.appendChild(row);
+    }
+
+    function removeRow(btn) {
+        if (tbody.rows.length > 1) {
+            btn.closest('tr').remove();
+            recalc();
+        }
+    }
+
+    function onProdChange(sel) {
+        const opt = sel.options[sel.selectedIndex];
+        const cost = opt ? opt.getAttribute('data-cost') : '0';
+        const row = sel.closest('tr');
+        row.querySelector('.cost-inp').value = cost || '0';
+        recalc();
+    }
+
+    function recalc() {
+        let grand = 0;
+        for (const row of tbody.rows) {
+            const q = parseFloat(row.querySelector('.qty-inp').value) || 0;
+            const c = parseFloat(row.querySelector('.cost-inp').value) || 0;
+            const tot = q * c;
+            row.querySelector('.row-tot').textContent = tot.toFixed(2);
+            grand += tot;
+        }
+        document.getElementById('grand-tot').textContent = grand.toFixed(2);
+    }
+</script>
+}

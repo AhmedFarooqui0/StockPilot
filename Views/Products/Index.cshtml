@@ -1,0 +1,60 @@
+@model List<Product>
+@{
+    ViewData["Title"] = "Products";
+    var canEdit = User.IsInRole("Owner") || User.IsInRole("Manager");
+    var q = ViewBag.Q as string;
+    bool low = ViewBag.Low == true;
+}
+<form class="toolbar" method="get">
+    <div class="search">
+        @Icons.Svg("search", 16)
+        <input name="q" value="@q" placeholder="Search by name, SKU or barcode" aria-label="Search products" />
+    </div>
+    <label class="check" style="margin:0"><input type="checkbox" name="low" value="true" @(low ? "checked" : null) onchange="this.form.submit()" /> Low stock only</label>
+    <button class="btn" type="submit">Search</button>
+    <a class="btn" asp-action="Barcodes">Print Barcodes</a>
+    @if (canEdit)
+    {
+        <a class="btn" asp-action="Import">Import CSV</a>
+        <a class="btn primary" asp-action="Create">@Icons.Svg("plus", 16) Add product</a>
+    }
+</form>
+
+<div class="card">
+    @if (!Model.Any())
+    {
+        <div class="empty">
+            @(string.IsNullOrWhiteSpace(q) && !low ? "You have no products yet." : "No product matches your search.")
+            @if (canEdit && string.IsNullOrWhiteSpace(q) && !low) { <a asp-action="Create">Add your first product</a> }
+        </div>
+    }
+    else
+    {
+        <div class="wrap-x"><table class="tbl">
+            <thead><tr>
+                <th>Product</th><th>Category</th><th class="num">Price</th><th class="num">GST</th><th class="num">Stock</th><th></th>
+            </tr></thead>
+            <tbody>
+            @foreach (var p in Model)
+            {
+                var state = p.Stock <= 0 ? "out" : p.Stock <= p.ReorderLevel ? "low" : "ok";
+                <tr>
+                    <td>@p.Name<span class="sub">@(p.Sku ?? "No SKU")@(p.Barcode != null ? " · " + p.Barcode : "")@(p.IsActive ? "" : " · Inactive")</span></td>
+                    <td>@(p.Category ?? "-")</td>
+                    <td class="num">@Fmt.Money(p.SellPrice)</td>
+                    <td class="num">@p.GstRate.ToString("0.##")%</td>
+                    <td class="num"><span class="chip @state">@p.Stock @p.Unit</span></td>
+                    <td class="num">
+                        <a class="btn sm" asp-action="Barcodes" asp-route-id="@p.Id">Barcode</a>
+                        @if (canEdit)
+                        {
+                            <a class="btn sm" asp-controller="Stock" asp-action="Adjust" asp-route-id="@p.Id">Adjust stock</a>
+                            <a class="btn sm" asp-action="Edit" asp-route-id="@p.Id">Edit</a>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</div>
